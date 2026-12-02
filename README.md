@@ -21,8 +21,8 @@ python3 app.py
 
 Environment variables, both optional:
 
-- `PORT` — defaults to 8000
-- `STAGE_DELAY` — seconds paused between stages so the live view is easy to watch; defaults to 0.8, set to 0 for instant runs
+- `PORT` - defaults to 8000
+- `STAGE_DELAY` - seconds paused between stages so the live view is easy to watch; defaults to 0.8, set to 0 for instant runs
 
 ## Trying it out
 
