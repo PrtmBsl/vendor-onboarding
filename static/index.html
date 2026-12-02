@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vendor review desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #ECEFEA;
+    --surface: #FBFCFA;
+    --ink: #1B2A2F;
+    --muted: #5B6B6F;
+    --line: #CFD6D0;
+    --accent: #0B5D6B;
+    --ok: #1F7A4D;   --ok-bg: #DDEFE4;
+    --warn: #8F5600; --warn-bg: #F6E7C8;
+    --bad: #A8322D;  --bad-bg: #F4D9D6;
+    --note: #4F6166; --note-bg: #E3E8E4;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 72px; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  button { font: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- header ---------- */
+  header.top {
+    position: sticky; top: 0; z-index: 5; background: var(--ink); color: #F1F4F0;
+    display: flex; align-items: center; gap: 28px; padding: 0 24px; height: 56px;
+  }
+  .brand { font-weight: 700; font-size: 17px; letter-spacing: .01em; }
+  nav { display: flex; gap: 4px; height: 100%; }
+  nav a {
+    color: #B7C4C0; text-decoration: none; padding: 0 14px; display: flex; align-items: center;
+    border-bottom: 3px solid transparent; font-weight: 500;
+  }
+  nav a:hover { color: #fff; }
+  nav a[aria-current="page"] { color: #fff; border-bottom-color: #7CD1C0; }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 28px 24px 80px; }
+  h2 { font-size: 22px; line-height: 1.25; margin: 0 0 4px; font-weight: 650; }
+  h3 { font-size: 15px; margin: 0 0 10px; font-weight: 650; }
+  p { margin: 0; }
+  .hint { color: var(--muted); font-size: 14px; }
+
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px; }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    padding: 8px 14px; border-radius: 5px; font-weight: 500;
+  }
+  .btn:hover { border-color: var(--ink); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; padding: 10px 18px; }
+  .btn.primary:hover { background: #084853; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn.danger { color: var(--bad); }
+
+  /* ---------- new review layout ---------- */
+  .grid { display: grid; gap: 24px; grid-template-columns: 1fr; align-items: start; }
+  @media (min-width: 1000px) { .grid { grid-template-columns: minmax(360px, 5fr) 7fr; } .intake { position: sticky; top: 80px; } }
+  .samples { display: grid; gap: 8px; margin: 14px 0; }
+  .sample {
+    text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 5px; padding: 10px 12px;
+    display: grid; gap: 2px;
+  }
+  .sample:hover { border-color: var(--ink); }
+  .sample[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+  .sample .t { font-weight: 600; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .sample .d { color: var(--muted); font-size: 13px; }
+  textarea {
+    width: 100%; height: 340px; resize: vertical; font: 12.5px/1.5 var(--mono); color: var(--ink);
+    background: #fff; border: 1px solid var(--line); border-radius: 5px; padding: 12px;
+  }
+  .err { color: var(--bad); font-size: 14px; min-height: 22px; margin: 8px 0; }
+  .actions { display: flex; gap: 10px; align-items: center; }
+
+  .empty { border: 1px dashed var(--line); border-radius: 6px; padding: 36px 28px; color: var(--muted); }
+  .empty strong { display: block; color: var(--ink); font-size: 17px; margin-bottom: 6px; }
+
+  /* ---------- tags ---------- */
+  .tag {
+    display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; white-space: nowrap;
+    background: var(--note-bg); color: var(--note);
+  }
+  .tag.approved, .tag.pass, .tag.ok { background: var(--ok-bg); color: var(--ok); }
+  .tag.pending, .tag.warn, .tag.fix, .tag.review { background: var(--warn-bg); color: var(--warn); }
+  .tag.rejected, .tag.block, .tag.issue { background: var(--bad-bg); color: var(--bad); }
+  .tag.running { background: #D9E8EC; color: var(--accent); }
+
+  /* ---------- progress ---------- */
+  .progress {
+    display: flex; align-items: center; gap: 10px; padding: 12px 16px; margin-bottom: 16px;
+    background: #D9E8EC; color: #0A4954; border-radius: 6px; font-weight: 600;
+  }
+  .spin {
+    width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent;
+    animation: spin .8s linear infinite; flex: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation: none; border-right-color: currentColor; } }
+
+  /* ---------- verdict ---------- */
+  .verdict { border-left: 8px solid var(--note); }
+  .verdict.approved { border-left-color: var(--ok); }
+  .verdict.pending  { border-left-color: #D18A00; }
+  .verdict.rejected { border-left-color: var(--bad); }
+  .v-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+  .v-status { font-size: 32px; font-weight: 700; line-height: 1.1; }
+  .approved .v-status { color: var(--ok); } .pending .v-status { color: var(--warn); } .rejected .v-status { color: var(--bad); }
+  .v-for { color: var(--muted); font-size: 14px; }
+  .v-headline { margin: 8px 0 14px; font-size: 16px; }
+  .v-facts { display: grid; gap: 14px 28px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .fact dt { color: var(--muted); font-size: 13px; }
+  .fact dd { margin: 2px 0 0; font-weight: 500; }
+  .meter { height: 8px; background: var(--note-bg); border-radius: 4px; overflow: hidden; margin-top: 7px; }
+  .meter i { display: block; height: 100%; background: var(--ok); }
+  .meter i.mid { background: #D18A00; } .meter i.high { background: var(--bad); }
+
+  .two { display: grid; gap: 16px; grid-template-columns: 1fr; margin: 16px 0 24px; }
+  @media (min-width: 760px) { .two { grid-template-columns: 3fr 2fr; } }
+  .mail { border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+  .mail .subject { padding: 9px 12px; border-bottom: 1px solid var(--line); font-weight: 600; }
+  .mail pre { margin: 0; padding: 12px; white-space: pre-wrap; font: 14px/1.55 inherit; font-family: inherit; }
+  .copy { margin-top: 10px; }
+  .notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .notes li { border-left: 3px solid var(--bad); padding-left: 10px; font-size: 14px; }
+  .notes li.warn, .notes li.review { border-left-color: #D18A00; }
+  .notes b { display: block; }
+  .quiet { color: var(--muted); font-size: 14px; }
+
+  /* ---------- audit trail ---------- */
+  .trail { list-style: none; margin: 0; padding: 0 0 0 22px; border-left: 2px solid var(--line); }
+  .stage { position: relative; padding-bottom: 14px; }
+  .node {
+    position: absolute; left: -31px; top: 12px; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--surface); border: 3px solid var(--note);
+  }
+  .stage.ok .node { border-color: var(--ok); background: var(--ok); }
+  .stage.warn .node { border-color: #D18A00; background: #D18A00; }
+  .stage.issue .node { border-color: var(--bad); background: var(--bad); }
+  .stage.running .node { border-color: var(--accent); }
+  .stage details { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+  .stage summary {
+    list-style: none; cursor: pointer; padding: 11px 16px; display: flex; gap: 12px; align-items: center; justify-content: space-between;
+  }
+  .stage summary::-webkit-details-marker { display: none; }
+  .stage summary .name { font-weight: 600; }
+  .stage summary .sum { color: var(--muted); font-size: 14px; display: flex; gap: 10px; align-items: center; }
+  .stage summary::after { content: "+"; color: var(--muted); font-size: 18px; width: 14px; text-align: center; }
+  .stage details[open] summary::after { content: "\2212"; }
+  .stage details[open] summary { border-bottom: 1px solid var(--line); }
+  .checks { list-style: none; margin: 0; padding: 6px 16px 10px; }
+  .chk { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid #E6EAE6; }
+  .chk:last-child { border-bottom: 0; }
+  .chk .lab { font-weight: 500; }
+  .chk .det { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+  .chk .ask { margin-top: 4px; font-size: 14px; padding: 6px 10px; background: var(--warn-bg); color: #5E3900; border-radius: 4px; }
+  .chk .int { font-size: 12px; font-weight: 600; color: var(--bad); margin-left: 6px; }
+  @media (max-width: 560px) { .chk { grid-template-columns: 1fr; gap: 4px; } }
+
+  /* ---------- history ---------- */
+  .page-head { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-end; margin-bottom: 18px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; margin-bottom: 18px; }
+  .stat { padding: 14px 18px; border-right: 1px solid var(--line); }
+  .stat:last-child { border-right: 0; }
+  .stat b { display: block; font-size: 26px; line-height: 1.1; font-weight: 700; }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .filters { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .filters button { border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 4px 14px; font-size: 14px; }
+  .filters button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; min-width: 720px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid #E6EAE6; white-space: nowrap; }
+  th { font-size: 13px; font-weight: 600; color: var(--muted); background: #F3F5F1; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: #F3F7F5; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td a { color: var(--ink); font-weight: 600; text-decoration: none; }
+  td a:hover { text-decoration: underline; }
+  td.num { text-align: right; } th.num { text-align: right; }
+
+  .back { display: inline-block; margin-bottom: 14px; color: var(--accent); text-decoration: none; font-weight: 500; }
+  .back:hover { text-decoration: underline; }
+  details.raw { margin-top: 24px; }
+  details.raw summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+  details.raw pre { background: #fff; border: 1px solid var(--line); border-radius: 5px; padding: 12px; overflow: auto; font: 12.5px/1.5 var(--mono); max-height: 420px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">Vendor review desk</span>
+  <nav aria-label="Main">
+    <a href="#new" id="nav-new">Review a vendor</a>
+    <a href="#history" id="nav-history">History</a>
+  </nav>
+</header>
+<main id="view"></main>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const OUT = { pass:'Passed', info:'Note', warn:'Warning', fix:'Needs fix', review:'Needs review', block:'Blocked' };
+const STATUS = { approved:'Approved', pending:'Pending', rejected:'Rejected' };
+const TOTAL_STAGES = 7;
+
+let samples = [], activeSample = null, lastRunId = null;
+let pollToken = 0, pollTimer = null, openState = {}, histFilter = 'all';
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || ('Request failed (' + r.status + ')'));
+  return data;
+}
+function stopPoll() { pollToken++; clearTimeout(pollTimer); }
+const fmtTime = iso => new Date(iso).toLocaleString([], { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+const fmtDur = ms => ms == null ? '-' : (ms / 1000).toFixed(1) + ' s';
+
+/* ------------------------------------------------------------------ run rendering */
+function verdictHTML(run) {
+  const d = run.decision;
+  const risk = d.risk_score, cls = risk >= 50 ? 'high' : risk >= 20 ? 'mid' : '';
+  return `
+  <section class="panel verdict ${d.status}" aria-live="polite">
+    <div class="v-top">
+      <span class="v-status">${STATUS[d.status]}</span>
+      <span class="v-for">Review #${run.id} for ${esc(run.vendor)}</span>
+    </div>
+    <p class="v-headline">${esc(d.headline)}</p>
+    <dl class="v-facts">
+      <div class="fact"><dt>Risk score</dt><dd>${risk} out of 100<div class="meter"><i class="${cls}" style="width:${Math.max(risk, 3)}%"></i></div></dd></div>
+      <div class="fact"><dt>Findings</dt><dd>${d.counts.pass} passed, ${d.counts.warn} warnings, ${d.counts.fix + d.counts.review} to resolve, ${d.counts.block} blocking</dd></div>
+      <div class="fact"><dt>What happens next</dt><dd>${esc(d.next_step)}</dd></div>
+    </dl>
+  </section>
+  <div class="two">
+    <section class="panel">
+      <h3>Reply sent to the vendor</h3>
+      <div class="mail"><div class="subject">${esc(d.vendor_message.subject)}</div><pre>${esc(d.vendor_message.body)}</pre></div>
+      <button class="btn copy" data-copy="${esc(d.vendor_message.subject + '\n\n' + d.vendor_message.body)}">Copy reply</button>
+    </section>
+    <section class="panel">
+      <h3>Internal notes</h3>
+      ${d.internal_notes.length
+        ? `<ul class="notes">${d.internal_notes.map(n => `<li class="${n.outcome}"><b>${esc(n.label)}</b>${esc(n.detail)}</li>`).join('')}</ul>`
+        : '<p class="quiet">Nothing to flag for the internal team.</p>'}
+      ${d.internal_notes.length ? '<p class="quiet" style="margin-top:10px">These details are never included in the vendor reply.</p>' : ''}
+    </section>
+  </div>`;
+}
+
+function trailHTML(run) {
+  if (!run.stages.length) return '';
+  return `<h3>Audit trail</h3><ol class="trail">` + run.stages.map(s => {
+    const key = run.id + ':' + s.id;
+    const open = key in openState ? openState[key] : (s.status !== 'ok');
+    const running = s.status === 'running';
+    const label = s.id === 'decision' && !running ? (STATUS[s.summary] || s.summary) : s.summary;
+    return `<li class="stage ${s.status}"><span class="node"></span>
+      <details data-key="${key}" ${open || running ? 'open' : ''}>
+        <summary><span class="name">${esc(s.title)}</span>
+          <span class="sum">${running ? '<span class="spin"></span>' : ''}${esc(label)}</span></summary>
+        <ul class="checks">${s.checks.map(c => `
+          <li class="chk"><div><span class="tag ${c.outcome}">${OUT[c.outcome]}</span></div>
+            <div><div class="lab">${esc(c.label)}${c.internal ? '<span class="int">internal only</span>' : ''}</div>
+              ${c.detail ? `<div class="det">${esc(c.detail)}</div>` : ''}
+              ${c.ask ? `<div class="ask">Asked of vendor: ${esc(c.ask)}</div>` : ''}</div></li>`).join('')
+          || '<li class="chk"><div></div><div class="det">Working on it...</div></li>'}</ul>
+      </details></li>`;
+  }).join('') + '</ol>';
+}
+
+function runHTML(run) {
+  let h = '';
+  if (run.state === 'running') {
+    const n = run.stages.length || 1, cur = run.stages[n - 1];
+    h += `<div class="progress" role="status"><span class="spin"></span>Running stage ${n} of ${TOTAL_STAGES}${cur ? ': ' + esc(cur.title) : ''}</div>`;
+  }
+  if (run.state === 'error') h += `<div class="progress" style="background:var(--bad-bg);color:var(--bad)">This run stopped unexpectedly. Start it again.</div>`;
+  if (run.decision && run.decision.status) h += verdictHTML(run);
+  h += trailHTML(run);
+  return h;
+}
+
+function bindRun(root) {
+  root.querySelectorAll('summary').forEach(sm => sm.addEventListener('click', () => {
+    const d = sm.parentElement; openState[d.dataset.key] = !d.open;
+  }));
+  root.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; }
+    catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => b.textContent = 'Copy reply', 1500);
+  }));
+}
+
+function follow(id, target, onDone) {
+  stopPoll();
+  const token = pollToken; let last = '';
+  const tick = async () => {
+    let run;
+    try { run = await api('/api/runs/' + id); } catch (e) { target.innerHTML = `<div class="empty"><strong>Could not load this run</strong>${esc(e.message)}</div>`; return; }
+    if (token !== pollToken) return;
+    const sig = JSON.stringify([run.state, run.stages.map(s => s.status + s.checks.length)]);
+    if (sig !== last) { last = sig; target.innerHTML = runHTML(run); bindRun(target); }
+    if (run.state === 'running') pollTimer = setTimeout(tick, 350);
+    else if (onDone) onDone(run);
+  };
+  tick();
+}
+
+/* ------------------------------------------------------------------ view: new review */
+async function showNew() {
+  $('#view').innerHTML = `
+  <div class="grid">
+    <section class="panel intake">
+      <h2>New vendor submission</h2>
+      <p class="hint">Pick a sample to load it below, or paste your own submission as JSON.</p>
+      <div class="samples" id="samples"></div>
+      <label for="json" class="hint">Submission JSON</label>
+      <textarea id="json" spellcheck="false" aria-describedby="err"></textarea>
+      <div id="err" class="err" role="alert"></div>
+      <div class="actions"><button class="btn primary" id="run">Run review</button><span class="hint" id="runhint"></span></div>
+    </section>
+    <section id="out" aria-label="Review result"></section>
+  </div>`;
+  if (!samples.length) { try { samples = await api('/api/samples'); } catch (e) { $('#err').textContent = e.message; } }
+  $('#samples').innerHTML = samples.map(s => `
+    <button class="sample" data-id="${s.id}" aria-pressed="${s.id === activeSample}">
+      <span class="t"><span>${esc(s.title)}</span><span class="tag ${s.expected}">Expect ${s.expected}</span></span>
+      <span class="d">${esc(s.description)}</span></button>`).join('');
+  $('#samples').addEventListener('click', e => {
+    const b = e.target.closest('.sample'); if (!b) return;
+    activeSample = b.dataset.id;
+    $('#json').value = JSON.stringify(samples.find(s => s.id === activeSample).submission, null, 2);
+    sessionStorage.setItem('draft', $('#json').value);
+    $('#err').textContent = '';
+    document.querySelectorAll('.sample').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+  const draft = sessionStorage.getItem('draft');
+  $('#json').value = draft || (samples[0] ? JSON.stringify(samples[0].submission, null, 2) : '');
+  if (!draft && samples[0]) { activeSample = samples[0].id; document.querySelector('.sample')?.setAttribute('aria-pressed', 'true'); }
+  $('#json').addEventListener('input', () => sessionStorage.setItem('draft', $('#json').value));
+
+  const out = $('#out');
+  if (lastRunId) follow(lastRunId, out);
+  else out.innerHTML = `<div class="empty"><strong>No review running</strong>Choose a sample and select Run review. Each stage appears here as it completes, with the reason behind every finding.</div>`;
+
+  $('#run').addEventListener('click', async () => {
+    let parsed;
+    try { parsed = JSON.parse($('#json').value); }
+    catch (e) { $('#err').textContent = 'This is not valid JSON (' + e.message + '). Fix the syntax and run again.'; return; }
+    $('#err').textContent = '';
+    $('#run').disabled = true;
+    try {
+      const { id } = await api('/api/runs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ submission: parsed }) });
+      lastRunId = id;
+      follow(id, out, () => { $('#run').disabled = false; $('#runhint').innerHTML = `Saved to <a href="#run-${id}">history</a>`; });
+      $('#runhint').textContent = '';
+      if (window.innerWidth < 1000) out.scrollIntoView({ behavior: 'smooth' });
+    } catch (e) { $('#err').textContent = e.message; $('#run').disabled = false; }
+  });
+}
+
+/* ------------------------------------------------------------------ view: history */
+async function showHistory() {
+  $('#view').innerHTML = `
+  <div class="page-head">
+    <div><h2>History</h2><p class="hint">Every review that has run, newest first. Select a row to see the full audit trail.</p></div>
+    <div class="actions"><button class="btn" id="all">Run all samples</button><button class="btn danger" id="clear">Clear history</button></div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="filters" id="filters"></div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Review</th><th>Received</th><th>Vendor</th><th>Country</th><th>Outcome</th><th class="num">Risk</th><th class="num">Findings</th><th class="num">Time</th></tr></thead>
+    <tbody id="rows"></tbody></table></div>`;
+  $('#clear').onclick = async () => {
+    if (!confirm('Delete all review history?')) return;
+    await api('/api/runs', { method: 'DELETE' }); lastRunId = null; showHistory();
+  };
+  $('#all').onclick = async () => {
+    if (!samples.length) samples = await api('/api/samples');
+    $('#all').disabled = true;
+    await Promise.all(samples.map(s => api('/api/runs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ submission: s.submission }) })));
+    $('#all').disabled = false; loadHistory();
+  };
+  $('#filters').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; histFilter = b.dataset.f; loadHistory(true);
+  });
+  loadHistory();
+}
+
+async function loadHistory(noPoll) {
+  stopPoll(); const token = pollToken;
+  let runs;
+  try { runs = await api('/api/runs'); } catch (e) { $('#rows').innerHTML = `<tr><td colspan="8">${esc(e.message)}</td></tr>`; return; }
+  if (token !== pollToken || !$('#rows')) return;
+  const done = runs.filter(r => r.state === 'done');
+  const n = s => done.filter(r => r.status === s).length;
+  const avg = done.length ? done.reduce((a, r) => a + (r.duration_ms || 0), 0) / done.length : null;
+  $('#stats').innerHTML = [['Reviews', runs.length], ['Approved', n('approved')], ['Pending', n('pending')], ['Rejected', n('rejected')], ['Average time', fmtDur(avg)]]
+    .map(([l, v]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+  const filters = [['all', 'All'], ['approved', 'Approved'], ['pending', 'Pending'], ['rejected', 'Rejected']];
+  $('#filters').innerHTML = filters.map(([k, l]) => `<button data-f="${k}" aria-pressed="${histFilter === k}">${l}</button>`).join('');
+  const shown = runs.filter(r => histFilter === 'all' || r.status === histFilter || (r.state === 'running' && histFilter === 'all'));
+  $('#rows').innerHTML = shown.length ? shown.map(r => `
+    <tr data-id="${r.id}">
+      <td>#${r.id}</td><td>${fmtTime(r.created_at)}</td>
+      <td><a href="#run-${r.id}">${esc(r.vendor)}</a></td><td>${esc(r.country)}</td>
+      <td>${r.state === 'running' ? '<span class="tag running">Running</span>' : r.state === 'error' ? '<span class="tag block">Error</span>' : `<span class="tag ${r.status}">${STATUS[r.status]}</span>`}</td>
+      <td class="num">${r.risk ?? '-'}</td><td class="num">${r.issues ?? '-'}</td><td class="num">${fmtDur(r.duration_ms)}</td></tr>`).join('')
+    : `<tr><td colspan="8" style="white-space:normal;color:var(--muted);padding:28px">${runs.length ? 'No reviews match this filter.' : 'No reviews yet. Run a sample from Review a vendor, or select Run all samples above.'}</td></tr>`;
+  $('#rows').onclick = e => { const tr = e.target.closest('tr[data-id]'); if (tr && !e.target.closest('a')) location.hash = '#run-' + tr.dataset.id; };
+  if (!noPoll && runs.some(r => r.state === 'running')) pollTimer = setTimeout(loadHistory, 700);
+}
+
+/* ------------------------------------------------------------------ view: run detail */
+async function showRun(id) {
+  $('#view').innerHTML = `<a class="back" href="#history">Back to history</a><div id="detail"></div><div id="rawbox"></div>`;
+  follow(id, $('#detail'), async () => {
+    try {
+      const run = await api('/api/runs/' + id);
+      $('#rawbox').innerHTML = `<details class="raw"><summary>Original submission (JSON)</summary><pre>${esc(JSON.stringify(run.submission, null, 2))}</pre></details>
+        <p style="margin-top:12px"><a class="back" href="/api/runs/${id}" target="_blank" rel="noopener">Open full result as JSON</a></p>`;
+    } catch {}
+  });
+}
+
+/* ------------------------------------------------------------------ router */
+function route() {
+  stopPoll();
+  const h = location.hash || '#new';
+  const m = h.match(/^#run-(\d+)$/);
+  document.querySelectorAll('nav a').forEach(a => a.removeAttribute('aria-current'));
+  if (m) { $('#nav-history').setAttribute('aria-current', 'page'); showRun(+m[1]); }
+  else if (h === '#history') { $('#nav-history').setAttribute('aria-current', 'page'); showHistory(); }
+  else { $('#nav-new').setAttribute('aria-current', 'page'); showNew(); }
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>

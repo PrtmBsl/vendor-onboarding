@@ -1,0 +1,22 @@
+{
+  "company": {
+    "legal_name": "Brightwave Analytics, Inc.",
+    "country": "US",
+    "address": "400 Congress Ave, Suite 210, Austin, TX 78701",
+    "website": "https://www.brightwave-analytics.com"
+  },
+  "contact": { "name": "Maria Chen", "email": "maria.chen@brightwave-analytics.com", "phone": "+1 512 555 0142" },
+  "tax": { "tax_id": "84-2916407" },
+  "bank": {
+    "account_holder": "Brightwave Analytics, Inc.",
+    "bank_name": "JPMorgan Chase",
+    "country": "US",
+    "routing_number": "021000021",
+    "account_number": "7730184926"
+  },
+  "documents": [
+    { "type": "w9", "filename": "brightwave_w9.pdf", "issued_date": "2025-09-02", "name_on_document": "Brightwave Analytics, Inc." },
+    { "type": "incorporation_certificate", "filename": "brightwave_cert_inc.pdf", "issued_date": "2019-05-14", "name_on_document": "Brightwave Analytics, Inc." },
+    { "type": "bank_letter", "filename": "chase_letter.pdf", "issued_date": "2026-10-20", "name_on_document": "Brightwave Analytics, Inc." }
+  ]
+}

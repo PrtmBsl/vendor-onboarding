@@ -1,0 +1,10 @@
+[
+  {"file": "happy_path.json", "title": "Happy path", "expected": "approved",
+   "description": "Clean US vendor. Every check passes and nothing is duplicated."},
+  {"file": "edge1_messy_but_legit.json", "title": "Edge 1: messy but legitimate", "expected": "approved",
+   "description": "Indian vendor. Sloppy formatting (lowercase, spaces, 'Pvt. Ltd.' vs 'PRIVATE LIMITED'). Must not be falsely rejected."},
+  {"file": "edge2_incomplete_inconsistent.json", "title": "Edge 2: incomplete and inconsistent", "expected": "pending",
+   "description": "German vendor. UK-format VAT ID, mistyped IBAN, personal bank account, missing VAT certificate, expired register extract, webmail contact."},
+  {"file": "edge3_clean_but_fraud_pattern.json", "title": "Edge 3: clean but fraudulent", "expected": "rejected",
+   "description": "Every field is valid. Only cross-referencing reveals the bank account belongs to another vendor."}
+]

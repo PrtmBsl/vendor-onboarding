@@ -1,0 +1,22 @@
+{
+  "company": {
+    "legal_name": "Meridian Freight Solutions LLC",
+    "country": "US",
+    "address": "88 Harbor Blvd, Suite 5, Newark, NJ 07105",
+    "website": "https://www.meridianfreightsolutions.com"
+  },
+  "contact": { "name": "Daniel Ortiz", "email": "daniel@meridianfreightsolutions.com", "phone": "+1 973 555 0177" },
+  "tax": { "tax_id": "47-1920384" },
+  "bank": {
+    "account_holder": "Meridian Freight Solutions LLC",
+    "bank_name": "JPMorgan Chase",
+    "country": "US",
+    "routing_number": "021000021",
+    "account_number": "4403918275"
+  },
+  "documents": [
+    { "type": "w9", "filename": "meridian_w9.pdf", "issued_date": "2026-10-11", "name_on_document": "Meridian Freight Solutions LLC" },
+    { "type": "incorporation_certificate", "filename": "meridian_cert.pdf", "issued_date": "2023-02-20", "name_on_document": "Meridian Freight Solutions LLC" },
+    { "type": "bank_letter", "filename": "chase_letter.pdf", "issued_date": "2026-10-28", "name_on_document": "Meridian Freight Solutions LLC" }
+  ]
+}

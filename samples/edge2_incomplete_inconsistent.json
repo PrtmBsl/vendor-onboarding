@@ -1,0 +1,19 @@
+{
+  "company": {
+    "legal_name": "Kraftwerk Elektro GmbH",
+    "country": "DE",
+    "address": "Industriestrasse 12, 70565 Stuttgart"
+  },
+  "contact": { "name": "Jonas Weber", "email": "kraftwerk.elektro@gmail.com", "phone": "+49 711 555 0123" },
+  "tax": { "tax_id": "GB 123 456 789" },
+  "bank": {
+    "account_holder": "K. Schneider",
+    "bank_name": "Deutsche Bank",
+    "country": "DE",
+    "iban": "DE89 3704 0044 0532 0130 01"
+  },
+  "documents": [
+    { "type": "incorporation_certificate", "filename": "handelsregister.pdf", "issued_date": "2024-03-31", "expiry_date": "2025-03-31", "name_on_document": "Kraftwerk Elektro GmbH" },
+    { "type": "bank_letter", "filename": "bank_letter.pdf", "issued_date": "2026-10-02", "name_on_document": "K. Schneider" }
+  ]
+}

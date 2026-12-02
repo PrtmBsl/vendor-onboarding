@@ -1,0 +1,22 @@
+{
+  "company": {
+    "legal_name": "Sundaram Textiles Pvt. Ltd.",
+    "country": "in",
+    "address": "14 Avinashi Road, Peelamedu, Coimbatore, Tamil Nadu 641004",
+    "website": "https://www.sundaramtextiles.in"
+  },
+  "contact": { "name": "Ramesh Iyer", "email": "accounts@sundaramtextiles.in", "phone": "+91 422 555 0198" },
+  "tax": { "tax_id": "33 aabcs1234c 1z4", "pan": "AABCS1234C" },
+  "bank": {
+    "account_holder": "SUNDARAM TEXTILES PRIVATE LIMITED",
+    "bank_name": "HDFC Bank",
+    "country": "IN",
+    "account_number": "50100234567890",
+    "ifsc": "hdfc0001234"
+  },
+  "documents": [
+    { "type": "gst_certificate", "filename": "gst_reg.pdf", "issued_date": "2021-07-01", "name_on_document": "Sundaram Textiles Private Limited" },
+    { "type": "incorporation_certificate", "filename": "coi.pdf", "issued_date": "2012-03-09", "name_on_document": "Sundaram Textiles Private Limited" },
+    { "type": "bank_letter", "filename": "hdfc_letter.pdf", "issued_date": "2026-09-30", "name_on_document": "SUNDARAM TEXTILES PRIVATE LIMITED" }
+  ]
+}

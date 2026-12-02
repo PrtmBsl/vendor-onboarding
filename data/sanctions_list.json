@@ -1,0 +1,9 @@
+{
+  "_comment": "Fictional demo watchlist. In production this would be a real screening provider (OFAC, EU, UN, etc.).",
+  "entries": [
+    {"name": "Volkov Maritime Holdings", "list": "DEMO-SDN"},
+    {"name": "Al-Nasser Trading Establishment", "list": "DEMO-EU"},
+    {"name": "Kestrel Dynamics Offshore Ltd", "list": "DEMO-UN"},
+    {"name": "Zorya Petrochemical Group", "list": "DEMO-SDN"}
+  ]
+}

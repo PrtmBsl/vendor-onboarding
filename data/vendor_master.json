@@ -1,0 +1,10 @@
+{
+  "_comment": "Mock vendor master (the company's existing, already-approved vendors). bank_ref format: US=routing-account, IBAN countries=IBAN, IN=account number.",
+  "vendors": [
+    {"id": "V-1001", "legal_name": "Harborline Logistics Inc", "country": "US", "tax_id": "36-2748191", "bank_ref": "021000021-4403918275", "email_domain": "harborline.com"},
+    {"id": "V-1002", "legal_name": "Northwind Components Ltd", "country": "GB", "tax_id": "GB123456782", "bank_ref": "GB29NWBK60161331926819", "email_domain": "northwind-components.co.uk"},
+    {"id": "V-1003", "legal_name": "Bergmann Maschinenbau GmbH", "country": "DE", "tax_id": "DE811234567", "bank_ref": "DE89370400440532013000", "email_domain": "bergmann-mb.de"},
+    {"id": "V-1004", "legal_name": "Kaveri Packaging Pvt Ltd", "country": "IN", "tax_id": "29AABCK5567M1ZB", "bank_ref": "5012003344556", "email_domain": "kaveripack.in"},
+    {"id": "V-1005", "legal_name": "Orchard Lane Catering Co", "country": "US", "tax_id": "52-1180934", "bank_ref": "026009593-8812093341", "email_domain": "orchardlane.com"}
+  ]
+}
