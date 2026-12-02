@@ -1,7 +1,7 @@
 # Vendor Onboarding Review Desk
 
-A small service that takes a vendor onboarding submission and decides whether to approve it, hold it for
-more information, or reject it — with the reasoning for that decision visible at every step.
+A small service that takes a vendor onboarding submission in JSON input and decides whether to approve it, hold it for
+more information, or reject it - with the reasoning for that decision visible at every step.
 
 Vendor onboarding is normally a manual slog: someone checks a form against a tax registry's format rules,
 cross-checks the bank details, matches names across documents, and looks for anything that resembles an
@@ -9,7 +9,7 @@ existing vendor under a different name. This project automates that review end t
 in as JSON, it passes through seven checking stages, and it comes out the other side as a status, a
 reply to send the vendor, and a set of internal notes for anything that needs a human.
 
-Python 3.8+, standard library only — nothing to install.
+Python 3.8+, standard library only - nothing to install.
 
 ## Running it locally
 
@@ -32,8 +32,8 @@ editor and run it directly.
 | Sample                      | Outcome  | Why                                                                                                                                                                                                              |
 | --------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Happy path                  | Approved | A clean US vendor; every check passes                                                                                                                                                                            |
-| Messy but legitimate        | Approved | An Indian vendor with inconsistent capitalisation, spacing, and a `Pvt. Ltd.` vs `PRIVATE LIMITED` mismatch — the normalisation logic reconciles these rather than rejecting a legitimate vendor over formatting |
-| Incomplete and inconsistent | Pending  | A German vendor with a UK-shaped VAT number, a mistyped IBAN, a personal bank account, a missing certificate, and a free webmail address — returns one consolidated list of what's needed                        |
+| Messy but legitimate        | Approved | An Indian vendor with inconsistent capitalisation, spacing, and a `Pvt. Ltd.` vs `PRIVATE LIMITED` mismatch - the normalisation logic reconciles these rather than rejecting a legitimate vendor over formatting |
+| Incomplete and inconsistent | Pending  | A German vendor with a UK-shaped VAT number, a mistyped IBAN, a personal bank account, a missing certificate, and a free webmail address - returns one consolidated list of what's needed                        |
 | Clean but fraudulent        | Rejected | Every field passes its individual check; only cross-referencing against existing vendor records reveals the bank account is already registered to someone else                                                   |
 
 The **History** tab shows every run so far, filterable by outcome, with a link into the full audit trail
@@ -67,7 +67,7 @@ The final status is decided by four rules, applied in order:
 
 ## Why these particular edge cases
 
-Most of the risk in vendor onboarding isn't in the obvious cases — it's in the two failure modes that
+Most of the risk in vendor onboarding isn't in the obvious cases - it's in the two failure modes that
 look identical on the surface but need opposite handling:
 
 - **Rejecting a legitimate vendor over formatting.** A vendor whose name, tax ID, or bank details are
@@ -76,7 +76,7 @@ look identical on the surface but need opposite handling:
   here normalises case, punctuation, word order, and legal suffixes before comparing, specifically so this
   doesn't happen.
 - **Approving a vendor that looks fine but isn't.** A submission can pass every individual field check
-  and still be fraudulent — the giveaway is usually only visible when you cross-reference it against
+  and still be fraudulent - the giveaway is usually only visible when you cross-reference it against
   other vendors already on file (same bank account under a different name is the classic pattern). This
   is why cross-referencing is its own stage, separate from field-level validation.
 
@@ -87,7 +87,7 @@ look identical on the surface but need opposite handling:
   model is a better fit for reading unstructured attachments or drafting prose, not for the approve/reject
   call itself.
 - **What's disclosed to the vendor and what stays internal are kept separate.** A typo becomes a request
-  back to the vendor. A sanctions hit or a bank-account collision becomes an internal note only — the
+  back to the vendor. A sanctions hit or a bank-account collision becomes an internal note only - the
   vendor gets a neutral reply, so the process doesn't tip off anyone it's flagged as suspicious.
 - **A stage failing doesn't crash the run.** An unexpected error inside any stage is converted into an
   internal review item rather than an exception, so a submission always ends in a definite state.
