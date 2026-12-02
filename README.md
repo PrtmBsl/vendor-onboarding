@@ -1,9 +1,17 @@
-# Vendor review desk (PS-2: vendor onboarding)
+# Vendor Onboarding Review Desk
 
-A working process that takes a vendor submission (JSON) and returns **approved / pending / rejected**
-with visible reasoning, a vendor-facing reply, and internal notes. No pip installs: Python 3.8+ standard library only.
+A small service that takes a vendor onboarding submission and decides whether to approve it, hold it for
+more information, or reject it — with the reasoning for that decision visible at every step.
 
-## Run it
+Vendor onboarding is normally a manual slog: someone checks a form against a tax registry's format rules,
+cross-checks the bank details, matches names across documents, and looks for anything that resembles an
+existing vendor under a different name. This project automates that review end to end: a submission goes
+in as JSON, it passes through seven checking stages, and it comes out the other side as a status, a
+reply to send the vendor, and a set of internal notes for anything that needs a human.
+
+Python 3.8+, standard library only — nothing to install.
+
+## Running it locally
 
 ```bash
 cd vendor-onboarding
@@ -11,26 +19,27 @@ python3 app.py
 # open http://127.0.0.1:8000
 ```
 
-Optional settings: `PORT=9000 python3 app.py`, `STAGE_DELAY=0 python3 app.py` (instant runs; default 0.8 s per stage so the live view is watchable).
+Environment variables, both optional:
 
-## Check it works (3 minutes)
+- `PORT` — defaults to 8000
+- `STAGE_DELAY` — seconds paused between stages so the live view is easy to watch; defaults to 0.8, set to 0 for instant runs
 
-1. **Review a vendor** tab. The happy path sample is preloaded. Select **Run review**.
-   You should see 7 stages complete one by one, then a green **Approved** verdict (risk 0).
-2. Select each edge-case sample and run it:
+## Trying it out
 
-| Sample | Expected | What proves it works |
-|---|---|---|
-| Happy path | Approved | 14 checks pass, no duplicates |
-| Edge 1: messy but legitimate | Approved | Lowercase GSTIN with spaces, `Pvt. Ltd.` vs `PRIVATE LIMITED`, lowercase IFSC all normalise and match. No false rejection |
-| Edge 2: incomplete and inconsistent | Pending | One reply listing 6 specific fixes (see below) |
-| Edge 3: clean but fraudulent | Rejected | Every field is valid; bank account already belongs to another vendor. Vendor gets a neutral reply, internal notes get the fraud detail |
+The **Review a vendor** tab has four sample submissions preloaded, or you can paste your own JSON into the
+editor and run it directly.
 
-3. **History** tab: stats, filter by outcome, select any row to reopen its full audit trail.
-   **Run all samples** fills the dashboard in one click.
-4. Paste broken JSON in the editor to see input validation; delete fields from a sample to see the completeness checks.
+| Sample                      | Outcome  | Why                                                                                                                                                                                                              |
+| --------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Happy path                  | Approved | A clean US vendor; every check passes                                                                                                                                                                            |
+| Messy but legitimate        | Approved | An Indian vendor with inconsistent capitalisation, spacing, and a `Pvt. Ltd.` vs `PRIVATE LIMITED` mismatch — the normalisation logic reconciles these rather than rejecting a legitimate vendor over formatting |
+| Incomplete and inconsistent | Pending  | A German vendor with a UK-shaped VAT number, a mistyped IBAN, a personal bank account, a missing certificate, and a free webmail address — returns one consolidated list of what's needed                        |
+| Clean but fraudulent        | Rejected | Every field passes its individual check; only cross-referencing against existing vendor records reveals the bank account is already registered to someone else                                                   |
 
-## The process
+The **History** tab shows every run so far, filterable by outcome, with a link into the full audit trail
+for each one. **Run all samples** replays all four in one click.
+
+## How a submission is processed
 
 ```
 submission JSON
@@ -45,41 +54,58 @@ submission JSON
   7 Decision and reply        4 deterministic rules -> status, risk score, vendor email, internal notes
 ```
 
-Each check has an outcome: `pass`, `info`, `warn`, `fix` (vendor can fix it), `review` (human needed, vendor not told why), `block` (hard stop).
+Every check resolves to one of six outcomes: `pass`, `info` (no bearing on the decision, just a note),
+`warn` (a minor signal), `fix` (something the vendor can correct), `review` (needs a human; the vendor
+isn't told why), or `block` (a hard stop).
 
-**Decision rules** (shown on every run):
-- R1 any `block` -> **Rejected**
-- R2 any `fix` or `review` -> **Pending**
-- R3 two or more `warn` -> **Pending** (human review)
-- R4 otherwise -> **Approved**
+The final status is decided by four rules, applied in order:
 
-## Edge cases and why they were chosen
+1. Any `block` -> **Rejected**
+2. Any `fix` or `review` -> **Pending**
+3. Two or more `warn` -> **Pending**, routed to a human reviewer
+4. Otherwise -> **Approved**
 
-1. **Messy but legitimate (should approve).** The expensive failure in onboarding is not only letting fraud through, it is rejecting honest vendors over formatting. Name matching ignores case, punctuation, word order and legal suffixes (Pvt Ltd = Private Limited), and IDs are cleaned before validation.
-2. **Incomplete and inconsistent (should pend with a precise checklist).** Several independent problems at once, each turned into a specific request: UK-format VAT number for a German company, IBAN that fails its checksum, a personal bank account for a company, a missing VAT certificate, an expired register extract, a webmail contact. The vendor gets one consolidated email instead of six rounds of back-and-forth.
-3. **Clean but fraudulent (should reject quietly).** Per-field validation passes everything. Only cross-referencing against the vendor master shows the bank account belongs to Harborline Logistics (V-1001). That is the classic vendor-impersonation / payment-diversion pattern. The vendor reply is deliberately neutral so the process does not tip off a fraudster; details go to internal notes.
+## Why these particular edge cases
 
-## Design choices worth saying out loud
+Most of the risk in vendor onboarding isn't in the obvious cases — it's in the two failure modes that
+look identical on the surface but need opposite handling:
 
-- **Deterministic rules, not an LLM, make the decision.** Every outcome is reproducible and explainable line by line. That matters for an audit trail and for payment-fraud controls. An LLM would be a sensible add-on for reading unstructured attachments (scanned certificates) or polishing the vendor email, but not for the approve/reject call.
-- **Fixable vs suspicious are separated.** A typo (`fix`) is a request to the vendor. A collision with another vendor (`block` / `review`) is an internal escalation and is never disclosed in the reply (`internal: true`).
-- **Failure never crashes a run.** An unexpected error inside a stage becomes an internal `review` finding, so a human sees it rather than the vendor getting a wrong answer.
-- **Zero dependencies.** Nothing to install or break before a live demo. State lives in a local SQLite file (`data/runs.db`).
+- **Rejecting a legitimate vendor over formatting.** A vendor whose name, tax ID, or bank details are
+  technically fine but written inconsistently (different capitalisation, "Pvt Ltd" vs "Private Limited",
+  spaces in an ID) shouldn't fail just because a naive string match doesn't recognise it. Name comparison
+  here normalises case, punctuation, word order, and legal suffixes before comparing, specifically so this
+  doesn't happen.
+- **Approving a vendor that looks fine but isn't.** A submission can pass every individual field check
+  and still be fraudulent — the giveaway is usually only visible when you cross-reference it against
+  other vendors already on file (same bank account under a different name is the classic pattern). This
+  is why cross-referencing is its own stage, separate from field-level validation.
 
-## Assumptions (note these for the interview)
+## A few design decisions
 
-- Input is structured JSON, as the problem statement lets candidates choose the submission format. Document *contents* are represented by metadata (type, dates, name on document); reading real PDFs/scans would be a stage-1 extension.
-- Supported country rule packs: US, IN, GB, DE. Other countries are flagged as a warning needing manual verification, not silently passed.
-- The vendor master and sanctions list are small mock files in `data/`. In production these would be the ERP and a screening provider.
-- Name match threshold is 0.85 similarity after normalisation. Thresholds sit at the top of `engine.py`.
-- Approval does not write a vendor record back to the master (simulated in the "next step" text).
-- GSTIN, IBAN and ABA checks use the real public checksum algorithms. EIN and VAT checks are format-only (no registry lookup).
+- **The decision is made by explicit rules, not a model call.** Every outcome can be traced back to a
+  specific check and a specific rule, which matters for anything touching payments or compliance. A
+  model is a better fit for reading unstructured attachments or drafting prose, not for the approve/reject
+  call itself.
+- **What's disclosed to the vendor and what stays internal are kept separate.** A typo becomes a request
+  back to the vendor. A sanctions hit or a bank-account collision becomes an internal note only — the
+  vendor gets a neutral reply, so the process doesn't tip off anyone it's flagged as suspicious.
+- **A stage failing doesn't crash the run.** An unexpected error inside any stage is converted into an
+  internal review item rather than an exception, so a submission always ends in a definite state.
 
-## What I would build next
+## Known limitations
 
-Read real PDF/scan attachments (OCR + LLM extraction) feeding the same rules; live registry lookups (VIES for EU VAT, IRS TIN matching, GST portal); vendor resubmission linked to the original run; a human-review queue with approve/reject buttons for `review` cases; email delivery of the vendor reply.
+- The submission format is structured JSON; attached documents are represented by metadata (type, dates,
+  name recorded on the document) rather than parsed from an actual PDF or scan.
+- Tax ID and bank-detail rules are implemented for four countries (US, IN, GB, DE); anything else is
+  flagged for manual review rather than silently passed.
+- The vendor master and sanctions list in `data/` are small illustrative files, not a live registry or
+  screening provider.
+- GSTIN, IBAN, and US ABA routing numbers are checked against their real public checksum algorithms. EIN
+  and VAT numbers are checked for format only, not verified against a registry.
+- History is stored in a local SQLite file (`data/runs.db`); it resets if the file is deleted or the
+  deployment's disk is reset.
 
-## Files
+## Project layout
 
 ```
 app.py                  server, API, SQLite history, background runs
@@ -87,13 +113,5 @@ engine.py               all rules, stages, decision logic, vendor message
 static/index.html       UI: live run view, history dashboard, run detail
 data/vendor_master.json mock existing vendors (for duplicate / fraud detection)
 data/sanctions_list.json fictional watchlist
-samples/*.json          happy path + 3 edge cases (index.json holds titles/expectations)
+samples/*.json          happy path + 3 edge cases (index.json holds titles and expected outcomes)
 ```
-
-## 5-minute demo outline
-
-1. (0:30) State the problem and the three outcomes.
-2. (1:15) Run the happy path. Narrate the 7 stages and open the decision rules.
-3. (1:15) Run Edge 2: show the single consolidated vendor email and the wrong-country VAT detection.
-4. (1:30) Run Edge 3: show that every field passes, the cross-reference catches it, and the vendor email stays neutral while internal notes carry the fraud detail.
-5. (0:30) History tab; mention Edge 1 (no false rejects), the design choices and the next steps.
